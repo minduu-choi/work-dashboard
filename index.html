@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나의 업무 대시보드</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:0 0 3rem}
+.header{padding:1.25rem 1rem 0;border-bottom:1px solid #e8e8e4;margin-bottom:1.25rem;background:#fff;position:sticky;top:0;z-index:10}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.date-label{font-size:13px;color:#888}
+.sync{display:flex;align-items:center;gap:6px;font-size:11px;color:#aaa}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#3b6d11;transition:background .3s}
+h1{font-size:20px;font-weight:500;margin-bottom:1rem}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;padding-bottom:12px}
+.tab{padding:6px 14px;font-size:13px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;color:#1a1a1a}
+.tab.active{background:#f0efea;border-color:#ccc;font-weight:500}
+.page{padding:1rem 1rem 0;display:none}
+.page.active{display:block}
+.metrics{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.5rem}
+.metric{background:#f0efea;border-radius:8px;padding:14px 16px;flex:1;min-width:120px}
+.metric-label{font-size:12px;color:#888;margin-bottom:4px}
+.metric-value{font-size:22px;font-weight:500}
+.metric-sub{font-size:11px;color:#aaa;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.25rem}
+.card{background:#fff;border:1px solid #e8e8e4;border-radius:12px;padding:14px 16px;margin-bottom:1rem}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.card-title{font-size:13px;font-weight:500}
+.more-btn{font-size:11px;background:none;border:none;cursor:pointer;color:#aaa;padding:0}
+.empty{font-size:13px;color:#bbb;padding:8px 0}
+.row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f0efea}
+.row:last-child{border-bottom:none}
+input[type=text],input[type=date],input[type=password],textarea,select{font-size:13px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#f8f8f6;color:#1a1a1a;outline:none;width:100%}
+input[type=text]:focus,input[type=password]:focus,textarea:focus,select:focus{border-color:#aaa}
+textarea{resize:vertical}
+.btn{padding:8px 16px;font-size:13px;font-weight:500;background:#f0efea;border:1px solid #ddd;border-radius:8px;cursor:pointer;color:#1a1a1a}
+.btn:hover{background:#e8e8e4}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn-primary:hover{background:#333}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.badge{font-size:11px;padding:2px 8px;border-radius:6px;font-weight:500}
+.badge-blue{background:#dbeafe;color:#1e40af}
+.tag-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.filter-tag{padding:5px 12px;font-size:12px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;color:#1a1a1a}
+.filter-tag.active{background:#f0efea;border-color:#ccc}
+.task-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff;border:1px solid #e8e8e4;border-radius:8px;margin-bottom:6px}
+.task-text{flex:1;font-size:13px}
+.task-text.done{text-decoration:line-through;color:#bbb}
+.task-meta{font-size:11px;color:#bbb;margin-top:2px}
+.del-btn{font-size:18px;background:none;border:none;cursor:pointer;color:#ccc;line-height:1;padding:0 4px}
+.del-btn:hover{color:#e24b4a}
+.memo-item{background:#fff;border:1px solid #e8e8e4;border-radius:12px;padding:12px 16px;margin-bottom:8px;cursor:pointer}
+.memo-body{margin-top:10px;font-size:13px;color:#555;white-space:pre-wrap;line-height:1.6;border-top:1px solid #f0efea;padding-top:10px}
+.proj-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border:1px solid #e8e8e4;border-radius:12px;margin-bottom:8px}
+.water-btns{display:flex;gap:6px;flex-wrap:wrap}
+.water-btn{width:32px;height:32px;border-radius:50%;font-size:12px;font-weight:500;cursor:pointer;border:1px solid #e8e8e4;background:#f0efea;color:#aaa}
+.water-btn.active{background:#dbeafe;color:#1e40af;border-color:#93c5fd}
+.water-btn.selected{border-color:#3b82f6}
+.vit-btn{padding:6px 18px;font-size:13px;cursor:pointer;border-radius:8px;border:1px solid #e8e8e4;background:#f0efea;color:#888}
+.vit-btn.yes{background:#dcfce7;color:#166534;border-color:#86efac;font-weight:500}
+.vit-btn.no{background:#fee2e2;color:#991b1b;border-color:#fca5a5;font-weight:500}
+.flabel{font-size:12px;color:#888;margin-bottom:6px;font-weight:500;margin-top:14px;display:block}
+.flabel:first-child{margin-top:0}
+.loading{padding:3rem 1rem;text-align:center;color:#aaa;font-size:14px}
+
+/* 토큰 입력 화면 */
+.token-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:2rem}
+.token-box{background:#fff;border:1px solid #e8e8e4;border-radius:16px;padding:2rem;max-width:420px;width:100%}
+.token-box h2{font-size:18px;font-weight:500;margin-bottom:8px}
+.token-box p{font-size:13px;color:#888;margin-bottom:1.5rem;line-height:1.6}
+.token-box a{color:#185fa5;text-decoration:none}
+.token-box a:hover{text-decoration:underline}
+.token-reset{font-size:11px;background:none;border:none;cursor:pointer;color:#bbb;text-decoration:underline;margin-top:12px;display:block}
+
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- 토큰 입력 화면 -->
+<div id="tokenScreen" class="token-screen" style="display:none">
+  <div class="token-box">
+    <h2>GitHub 토큰 입력</h2>
+    <p>데이터를 안전하게 저장하기 위해 GitHub Personal Access Token이 필요해요.<br>토큰은 이 브라우저에만 저장되고 외부로 전송되지 않아요.</p>
+    <label style="font-size:12px;color:#888;font-weight:500;display:block;margin-bottom:6px">Personal Access Token (gist 권한)</label>
+    <input type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxx" style="margin-bottom:12px">
+    <div style="font-size:12px;color:#aaa;margin-bottom:16px">토큰이 없다면 <a href="https://github.com/settings/tokens" target="_blank">여기서 발급</a>하세요. (권한: gist만 체크)</div>
+    <button class="btn btn-primary" style="width:100%" onclick="submitToken()">저장하고 시작하기</button>
+    <div id="tokenError" style="font-size:12px;color:#e24b4a;margin-top:8px;display:none">토큰이 올바르지 않아요. 다시 확인해 주세요.</div>
+  </div>
+</div>
+
+<!-- 메인 앱 -->
+<div id="mainApp" style="display:none">
+  <div class="wrap">
+    <div class="header">
+      <div class="header-top">
+        <div class="date-label" id="dateLabel"></div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="sync"><div class="sync-dot" id="syncDot"></div><span id="syncLabel">불러오는 중...</span></div>
+          <button class="token-reset" onclick="resetToken()" style="margin:0;font-size:11px;background:none;border:none;cursor:pointer;color:#bbb;text-decoration:underline">토큰 변경</button>
+        </div>
+      </div>
+      <h1>나의 업무 대시보드</h1>
+      <div class="tabs" id="tabs"></div>
+    </div>
+    <div id="loading" class="loading">Gist에서 데이터 불러오는 중...</div>
+    <div id="app" style="display:none">
+      <div class="page active" id="page-0"></div>
+      <div class="page" id="page-1"></div>
+      <div class="page" id="page-2"></div>
+      <div class="page" id="page-3"></div>
+      <div class="page" id="page-4"></div>
+      <div class="page" id="page-5"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FILENAME = "work_dashboard_data.json";
+const TABS = ["대시보드","태스크","AI 활용","메모","프로젝트","일상 기록"];
+const PRIO_COLOR = {"높음":"#e24b4a","보통":"#ba7517","낮음":"#1d9e75"};
+const AI_TOOLS = ["Claude","ChatGPT","Gemini","Copilot","Perplexity","기타"];
+let TOKEN = "", gistId = null, saveTimer = null, currentTab = 0;
+let state = {tasks:[],aiLogs:[],memos:[],projects:[],dailyLogs:{}};
+
+const today = () => new Date().toISOString().split("T")[0];
+const todayLabel = () => { const d=new Date(); return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`; };
+const ge = id => document.getElementById(id);
+
+// ── 토큰 관리 ──
+function loadToken() {
+  const t = localStorage.getItem("dashboard_token");
+  if (t) { TOKEN = t; startApp(); }
+  else { ge("tokenScreen").style.display="flex"; }
+}
+
+async function submitToken() {
+  const val = ge("tokenInput").value.trim();
+  if (!val) return;
+  ge("tokenError").style.display="none";
+  try {
+    const res = await fetch("https://api.github.com/gists", {headers:{Authorization:`token ${val}`}});
+    if (!res.ok) throw new Error();
+    TOKEN = val;
+    localStorage.setItem("dashboard_token", val);
+    ge("tokenScreen").style.display="none";
+    startApp();
+  } catch {
+    ge("tokenError").style.display="block";
+  }
+}
+
+function resetToken() {
+  localStorage.removeItem("dashboard_token");
+  location.reload();
+}
+
+// ── Gist ──
+function setSyncStatus(s) {
+  const dot = ge("syncDot"), lbl = ge("syncLabel");
+  const map = {loading:["#ba7517","불러오는 중..."],saving:["#185fa5","저장 중..."],saved:["#3b6d11","Gist 저장됨"],error:["#e24b4a","저장 실패"]};
+  dot.style.background=map[s][0]; lbl.textContent=map[s][1];
+}
+
+async function fetchGist() {
+  const res = await fetch("https://api.github.com/gists",{headers:{Authorization:`token ${TOKEN}`}});
+  const gists = await res.json();
+  const found = gists.find(g=>g.files[FILENAME]);
+  if (!found) return null;
+  gistId = found.id;
+  const d = await fetch(`https://api.github.com/gists/${gistId}`,{headers:{Authorization:`token ${TOKEN}`}});
+  const data = await d.json();
+  return JSON.parse(data.files[FILENAME].content);
+}
+
+async function saveGist() {
+  const body = JSON.stringify({files:{[FILENAME]:{content:JSON.stringify(state)}}});
+  if (gistId) {
+    await fetch(`https://api.github.com/gists/${gistId}`,{method:"PATCH",headers:{Authorization:`token ${TOKEN}`,"Content-Type":"application/json"},body});
+  } else {
+    const r = await fetch("https://api.github.com/gists",{method:"POST",headers:{Authorization:`token ${TOKEN}`,"Content-Type":"application/json"},body:JSON.stringify({description:"Work Dashboard Data",public:false,files:{[FILENAME]:{content:JSON.stringify(state)}}})});
+    const d = await r.json(); gistId=d.id;
+  }
+}
+
+function scheduleSave() {
+  setSyncStatus("saving");
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(async()=>{
+    try{ await saveGist(); setSyncStatus("saved"); } catch{ setSyncStatus("error"); }
+  },1200);
+}
+
+// ── 앱 시작 ──
+function startApp() {
+  ge("mainApp").style.display="block";
+  ge("dateLabel").textContent = todayLabel();
+  const tabsEl = ge("tabs");
+  TABS.forEach((t,i)=>{
+    const btn=document.createElement("button");
+    btn.className="tab"+(i===0?" active":"");
+    btn.textContent=t;
+    btn.onclick=()=>switchTab(i);
+    tabsEl.appendChild(btn);
+  });
+  setSyncStatus("loading");
+  fetchGist().then(data=>{
+    if(data) state={...state,...data};
+    ge("loading").style.display="none";
+    ge("app").style.display="block";
+    setSyncStatus("saved");
+    render();
+  }).catch(()=>{
+    ge("loading").textContent="데이터 불러오기 실패.";
+    setSyncStatus("error");
+  });
+}
+
+// ── RENDER ──
+function render() { renderDashboard(); renderTasks(); renderAILogs(); renderMemos(); renderProjects(); renderDailyLog(); }
+
+function getTodayDL(){ return state.dailyLogs[today()]||{lunch:"",water:0,vitamin:null,retro:""}; }
+
+function renderDashboard(){
+  const tl=state.tasks.filter(t=>t.date===today());
+  const done=tl.filter(t=>t.done).length;
+  const aiToday=state.aiLogs.filter(l=>l.date===today()).length;
+  const aiTotal=state.aiLogs.length;
+  const pending=state.projects.filter(p=>p.status==="진행중").length;
+  const dl=getTodayDL();
+  const recentAI=state.aiLogs.slice(0,3);
+  ge("page-0").innerHTML=`
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">오늘 태스크</div><div class="metric-value" style="color:#185fa5">${done}/${tl.length}</div><div class="metric-sub">완료/전체</div></div>
+      <div class="metric"><div class="metric-label">AI 오늘 활용</div><div class="metric-value" style="color:#3b6d11">${aiToday}</div><div class="metric-sub">건</div></div>
+      <div class="metric"><div class="metric-label">총 AI 활용</div><div class="metric-value">${aiTotal}</div><div class="metric-sub">누적 건수</div></div>
+      <div class="metric"><div class="metric-label">진행중 프로젝트</div><div class="metric-value" style="color:#ba7517">${pending}</div><div class="metric-sub">개</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head"><span class="card-title">오늘 할 일</span><button class="more-btn" onclick="switchTab(1)">전체 보기 →</button></div>
+        ${tl.length===0?'<div class="empty">태스크 없음</div>':tl.slice(0,4).map(t=>`
+          <div class="row"><input type="checkbox" ${t.done?"checked":""} onchange="toggleTask(${t.id})" style="cursor:pointer;width:auto">
+          <span style="flex:1;font-size:13px;${t.done?"text-decoration:line-through;color:#bbb":""}">${t.text}</span>
+          <span style="font-size:11px;font-weight:500;color:${PRIO_COLOR[t.priority]}">${t.priority}</span></div>`).join("")}
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-head"><span class="card-title">최근 AI 활용</span><button class="more-btn" onclick="switchTab(2)">전체 보기 →</button></div>
+        ${recentAI.length===0?'<div class="empty">기록 없음</div>':recentAI.map(l=>`
+          <div style="padding:6px 0;border-bottom:1px solid #f0efea">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="badge badge-blue">${l.tool}</span><span style="font-size:11px;color:#bbb">${l.time}</span>
+            </div>
+            <div style="font-size:12px;color:#888;margin-top:4px">${l.desc}</div>
+          </div>`).join("")}
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="card-head"><span class="card-title">오늘 일상 체크</span></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;padding:4px 0">
+        <span style="font-size:13px"><span style="color:#888">물 </span><b style="font-weight:500">${dl.water}잔</b></span>
+        <span style="font-size:13px"><span style="color:#888">비타민 </span><b style="font-weight:500;color:${dl.vitamin===true?"#3b6d11":dl.vitamin===false?"#e24b4a":"#bbb"}">${dl.vitamin===true?"복용":dl.vitamin===false?"미복용":"미기록"}</b></span>
+        ${dl.lunch?`<span style="font-size:13px"><span style="color:#888">점심 </span><b style="font-weight:500">${dl.lunch}</b></span>`:""}
+      </div>
+      ${dl.retro?`<div style="font-size:13px;color:#888;font-style:italic;margin-top:8px">"${dl.retro}"</div>`:""}
+      <button class="btn" style="margin-top:10px;font-size:12px;padding:5px 12px" onclick="switchTab(5)">오늘 기록 업데이트 →</button>
+    </div>`;
+}
+
+function renderTasks(){
+  const fv=ge("page-1").dataset.filter||"전체";
+  const filtered=fv==="전체"?state.tasks:fv==="오늘"?state.tasks.filter(t=>t.date===today()):state.tasks.filter(t=>!t.done);
+  const projs=[...new Set(state.projects.map(p=>p.name))];
+  ge("page-1").innerHTML=`
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px">새 태스크 추가</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="task-input" placeholder="할 일 입력..." style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter')addTask()">
+        <select id="task-prio" style="width:90px"><option>높음</option><option selected>보통</option><option>낮음</option></select>
+        <input type="text" id="task-proj" placeholder="프로젝트(선택)" style="width:130px" list="proj-list">
+        <datalist id="proj-list">${projs.map(p=>`<option value="${p}">`).join("")}</datalist>
+        <button class="btn" onclick="addTask()">추가</button>
+      </div>
+    </div>
+    <div class="tag-row">${["전체","오늘","미완료"].map(f=>`<button class="filter-tag ${fv===f?"active":""}" onclick="setTaskFilter('${f}')">${f}</button>`).join("")}</div>
+    ${filtered.length===0?'<div class="empty">태스크 없음</div>':filtered.map(t=>`
+      <div class="task-item">
+        <input type="checkbox" ${t.done?"checked":""} onchange="toggleTask(${t.id})" style="cursor:pointer;width:auto;flex-shrink:0">
+        <div style="flex:1"><div class="task-text ${t.done?"done":""}">${t.text}</div><div class="task-meta">${t.date}${t.project?" · "+t.project:""}</div></div>
+        <span style="font-size:11px;font-weight:500;color:${PRIO_COLOR[t.priority]}">${t.priority}</span>
+        <button class="del-btn" onclick="deleteTask(${t.id})">×</button>
+      </div>`).join("")}`;
+  ge("page-1").dataset.filter=fv;
+}
+
+function renderAILogs(){
+  const byDate={};
+  state.aiLogs.forEach(l=>{(byDate[l.date]=byDate[l.date]||[]).push(l);});
+  const toolCount={};
+  state.aiLogs.forEach(l=>{toolCount[l.tool]=(toolCount[l.tool]||0)+1;});
+  ge("page-2").innerHTML=`
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px">AI 활용 기록 추가</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="ai-tool" style="width:120px">${AI_TOOLS.map(t=>`<option>${t}</option>`).join("")}</select>
+        <input type="text" id="ai-desc" placeholder="어떤 업무에 활용했나요?" style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter')addAILog()">
+        <button class="btn" onclick="addAILog()">기록</button>
+      </div>
+    </div>
+    ${Object.keys(toolCount).length?`<div class="tag-row">${Object.entries(toolCount).map(([t,c])=>`<span class="badge badge-blue">${t} ${c}회</span>`).join("")}</div>`:""}
+    ${Object.entries(byDate).sort(([a],[b])=>b.localeCompare(a)).map(([date,logs])=>`
+      <div style="margin-bottom:1.25rem">
+        <div style="font-size:12px;color:#bbb;margin-bottom:6px;font-weight:500">${date}</div>
+        ${logs.map(l=>`
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:#fff;border:1px solid #e8e8e4;border-radius:8px;margin-bottom:6px">
+            <span class="badge badge-blue" style="white-space:nowrap">${l.tool}</span>
+            <div style="flex:1;font-size:13px">${l.desc}</div>
+            <span style="font-size:11px;color:#bbb;white-space:nowrap">${l.time}</span>
+          </div>`).join("")}
+      </div>`).join("")}
+    ${state.aiLogs.length===0?'<div class="empty">AI 활용 기록이 없습니다</div>':""}`;
+}
+
+function renderMemos(){
+  const open=ge("page-3").dataset.open||"";
+  ge("page-3").innerHTML=`
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px">새 메모 / 회의록</div>
+      <input type="text" id="memo-title" placeholder="제목" style="margin-bottom:8px">
+      <textarea id="memo-body" rows="4" placeholder="내용 입력 (회의록, 아이디어, 메모 등)"></textarea>
+      <div class="btn-row"><button class="btn" onclick="addMemo()">저장</button></div>
+    </div>
+    ${state.memos.length===0?'<div class="empty">메모 없음</div>':state.memos.map(m=>`
+      <div class="memo-item" onclick="toggleMemo(${m.id})">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:13px;font-weight:500">${m.title}</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span style="font-size:11px;color:#bbb">${m.date}</span>
+            <button class="del-btn" onclick="event.stopPropagation();deleteMemo(${m.id})">×</button>
+          </div>
+        </div>
+        ${open==m.id&&m.body?`<div class="memo-body">${m.body}</div>`:""}
+      </div>`).join("")}`;
+  ge("page-3").dataset.open=open;
+}
+
+function renderProjects(){
+  ge("page-4").innerHTML=`
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px">프로젝트 추가</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="proj-name" placeholder="프로젝트명" style="flex:1;min-width:160px">
+        <input type="date" id="proj-deadline" style="width:150px">
+        <button class="btn" onclick="addProject()">추가</button>
+      </div>
+    </div>
+    ${state.projects.length===0?'<div class="empty">프로젝트 없음</div>':state.projects.map(p=>`
+      <div class="proj-item">
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:500">${p.name}</div>
+          ${p.deadline?`<div style="font-size:11px;color:#bbb;margin-top:2px">마감: ${p.deadline}</div>`:""}
+        </div>
+        <select onchange="updateProjectStatus(${p.id},this.value)" style="width:90px;font-size:12px;padding:4px 8px;color:${p.status==="진행중"?"#185fa5":p.status==="완료"?"#3b6d11":"#888"}">
+          ${["진행중","완료","보류"].map(s=>`<option ${p.status===s?"selected":""}>${s}</option>`).join("")}
+        </select>
+      </div>`).join("")}`;
+}
+
+function renderDailyLog(){
+  const dl=getTodayDL();
+  ge("page-5").innerHTML=`
+    <div class="card" style="max-width:500px">
+      <div class="card-title" style="margin-bottom:14px">오늘의 일상 기록</div>
+      <span class="flabel">점심 메뉴</span>
+      <input type="text" id="dl-lunch" value="${dl.lunch||""}" placeholder="오늘 뭐 먹었나요?" oninput="updateDaily('lunch',this.value)">
+      <span class="flabel">물 섭취량</span>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+        <div class="water-btns">${[0,1,2,3,4,5,6,7,8].map(n=>`<button class="water-btn ${dl.water>=n&&n>0?"active":""} ${dl.water===n?"selected":""}" onclick="updateDaily('water',${n})">${n}</button>`).join("")}</div>
+        <span style="font-size:13px;color:#888">잔</span>
+      </div>
+      <span class="flabel">비타민 복용</span>
+      <div style="display:flex;gap:8px;margin-bottom:4px">
+        <button class="vit-btn ${dl.vitamin===true?"yes":""}" onclick="updateDaily('vitamin',true)">복용</button>
+        <button class="vit-btn ${dl.vitamin===false?"no":""}" onclick="updateDaily('vitamin',false)">미복용</button>
+      </div>
+      <span class="flabel">오늘의 한마디 (회고)</span>
+      <textarea rows="3" placeholder="오늘 하루 어땠나요?" oninput="updateDaily('retro',this.value)">${dl.retro||""}</textarea>
+    </div>`;
+}
+
+// ── ACTIONS ──
+function switchTab(i){
+  currentTab=i;
+  document.querySelectorAll(".tab").forEach((t,idx)=>t.classList.toggle("active",idx===i));
+  document.querySelectorAll(".page").forEach((p,idx)=>p.classList.toggle("active",idx===i));
+  render();
+}
+function addTask(){
+  const txt=ge("task-input")?.value?.trim(); if(!txt) return;
+  state.tasks.unshift({id:Date.now(),text:txt,done:false,priority:ge("task-prio")?.value||"보통",project:ge("task-proj")?.value?.trim()||"",date:today()});
+  scheduleSave(); renderTasks(); renderDashboard();
+}
+function toggleTask(id){ const t=state.tasks.find(t=>t.id===id); if(t) t.done=!t.done; scheduleSave(); renderTasks(); renderDashboard(); }
+function deleteTask(id){ state.tasks=state.tasks.filter(t=>t.id!==id); scheduleSave(); renderTasks(); renderDashboard(); }
+function setTaskFilter(f){ ge("page-1").dataset.filter=f; renderTasks(); }
+function addAILog(){
+  const desc=ge("ai-desc")?.value?.trim(); if(!desc) return;
+  const now=new Date();
+  state.aiLogs.unshift({id:Date.now(),tool:ge("ai-tool")?.value||"Claude",desc,date:today(),time:now.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})});
+  scheduleSave(); renderAILogs(); renderDashboard();
+}
+function addMemo(){
+  const title=ge("memo-title")?.value?.trim(); if(!title) return;
+  state.memos.unshift({id:Date.now(),title,body:ge("memo-body")?.value?.trim()||"",date:today()});
+  scheduleSave(); renderMemos();
+}
+function toggleMemo(id){ const p=ge("page-3"); p.dataset.open=p.dataset.open==id?"":id; renderMemos(); }
+function deleteMemo(id){ state.memos=state.memos.filter(m=>m.id!==id); scheduleSave(); renderMemos(); }
+function addProject(){
+  const name=ge("proj-name")?.value?.trim(); if(!name) return;
+  state.projects.unshift({id:Date.now(),name,status:"진행중",deadline:ge("proj-deadline")?.value||""});
+  scheduleSave(); renderProjects(); renderDashboard();
+}
+function updateProjectStatus(id,status){ const p=state.projects.find(p=>p.id===id); if(p) p.status=status; scheduleSave(); renderProjects(); renderDashboard(); }
+function updateDaily(field,value){
+  if(!state.dailyLogs[today()]) state.dailyLogs[today()]={lunch:"",water:0,vitamin:null,retro:""};
+  state.dailyLogs[today()][field]=value;
+  scheduleSave(); renderDailyLog(); renderDashboard();
+}
+
+loadToken();
+</script>
+</body>
+</html>
